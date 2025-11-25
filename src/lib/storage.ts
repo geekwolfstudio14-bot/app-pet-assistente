@@ -68,6 +68,11 @@ export const saveHealthRecord = (record: HealthRecord): void => {
   localStorage.setItem('healthRecords', JSON.stringify(records));
 };
 
+export const deleteHealthRecord = (recordId: string): void => {
+  const records = getHealthRecords().filter(r => r.id !== recordId);
+  localStorage.setItem('healthRecords', JSON.stringify(records));
+};
+
 // Medicamentos
 export const getMedications = (petId?: string): Medication[] => {
   if (typeof window === 'undefined') return [];
@@ -87,6 +92,11 @@ export const saveMedication = (medication: Medication): void => {
   localStorage.setItem('medications', JSON.stringify(medications));
 };
 
+export const deleteMedication = (medicationId: string): void => {
+  const medications = getMedications().filter(m => m.id !== medicationId);
+  localStorage.setItem('medications', JSON.stringify(medications));
+};
+
 // Despesas
 export const getExpenses = (petId?: string): Expense[] => {
   if (typeof window === 'undefined') return [];
@@ -103,6 +113,11 @@ export const saveExpense = (expense: Expense): void => {
   } else {
     expenses.push(expense);
   }
+  localStorage.setItem('expenses', JSON.stringify(expenses));
+};
+
+export const deleteExpense = (expenseId: string): void => {
+  const expenses = getExpenses().filter(e => e.id !== expenseId);
   localStorage.setItem('expenses', JSON.stringify(expenses));
 };
 

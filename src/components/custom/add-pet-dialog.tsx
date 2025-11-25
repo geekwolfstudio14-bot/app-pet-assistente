@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { X, Plus, Dog, Cat, Bird, Rabbit, Fish } from 'lucide-react';
 import { Pet } from '@/lib/types';
-import { savePet } from '@/lib/storage';
+import { saveSupabasePet } from '@/lib/supabase-storage';
 
 interface AddPetDialogProps {
   isOpen: boolean;
@@ -24,49 +24,50 @@ export default function AddPetDialog({ isOpen, onClose, onPetAdded }: AddPetDial
     name: '',
     species: '',
     breed: '',
-    color: '',
-    age: '',
     birthDate: '',
+    weight: '',
   });
   const [selectedAvatar, setSelectedAvatar] = useState({ icon: 'dog', color: '#F59E0B' });
+  const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
     
     const newPet: Pet = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       name: formData.name,
       species: formData.species,
       breed: formData.breed,
-      color: formData.color,
-      age: parseInt(formData.age),
       birthDate: formData.birthDate,
-      avatar: {
-        species: formData.species,
-        color: selectedAvatar.color,
-        icon: selectedAvatar.icon,
-      },
-      xp: 0,
+      weight: parseFloat(formData.weight),
+      photoUrl: undefined,
+      points: 0,
       level: 1,
-      createdAt: new Date().toISOString(),
     };
 
-    savePet(newPet);
-    onPetAdded();
-    onClose();
+    const success = await saveSupabasePet(newPet);
     
-    // Reset form
-    setFormData({
-      name: '',
-      species: '',
-      breed: '',
-      color: '',
-      age: '',
-      birthDate: '',
-    });
-    setSelectedAvatar({ icon: 'dog', color: '#F59E0B' });
+    if (success) {
+      onPetAdded();
+      onClose();
+      
+      // Reset form
+      setFormData({
+        name: '',
+        species: '',
+        breed: '',
+        birthDate: '',
+        weight: '',
+      });
+      setSelectedAvatar({ icon: 'dog', color: '#F59E0B' });
+    } else {
+      alert('Erro ao adicionar pet. Tente novamente.');
+    }
+    
+    setLoading(false);
   };
 
   const currentAvatarOptions = petAvatars.find(p => p.species === formData.species);
@@ -191,42 +192,30 @@ export default function AddPetDialog({ isOpen, onClose, onPetAdded }: AddPetDial
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Cor do Pelo/Penas *
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.color}
-              onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-              className="w-full px-4 py-3 border-2 border-purple-100 rounded-xl focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all"
-              placeholder="Ex: Preto, Branco, Caramelo..."
-            />
-          </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Idade (anos) *
+                Peso (kg) *
               </label>
               <input
                 type="number"
                 required
                 min="0"
-                value={formData.age}
-                onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                step="0.1"
+                value={formData.weight}
+                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
                 className="w-full px-4 py-3 border-2 border-purple-100 rounded-xl focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all"
-                placeholder="0"
+                placeholder="0.0"
               />
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Nascimento
+                Nascimento *
               </label>
               <input
                 type="date"
+                required
                 value={formData.birthDate}
                 onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
                 className="w-full px-4 py-3 border-2 border-purple-100 rounded-xl focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all"
@@ -240,15 +229,17 @@ export default function AddPetDialog({ isOpen, onClose, onPetAdded }: AddPetDial
               type="button"
               onClick={onClose}
               className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-all font-medium"
+              disabled={loading}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-3 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-xl hover:from-pink-600 hover:to-purple-600 transition-all flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl font-medium"
+              disabled={loading}
+              className="flex-1 px-4 py-3 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-xl hover:from-pink-600 hover:to-purple-600 transition-all flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl font-medium disabled:opacity-50"
             >
               <Plus className="w-5 h-5" />
-              <span>Adicionar</span>
+              <span>{loading ? 'Salvando...' : 'Adicionar'}</span>
             </button>
           </div>
         </form>

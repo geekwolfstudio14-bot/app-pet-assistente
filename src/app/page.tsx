@@ -1,17 +1,19 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Plus, PawPrint, Heart, Syringe, DollarSign, Sparkles, Image as ImageIcon, Stethoscope, ShoppingBag, Pill } from 'lucide-react';
+import { Plus, PawPrint, Syringe, DollarSign, Sparkles, Stethoscope, ShoppingBag, MessageCircle, MapPin } from 'lucide-react';
 import { Pet } from '@/lib/types';
-import { getPets, getVaccines, getExpenses } from '@/lib/storage';
+import { getSupabasePets, getSupabaseVaccines, getSupabaseExpenses } from '@/lib/supabase-storage';
 import AddPetDialog from '@/components/custom/add-pet-dialog';
 import PetCard from '@/components/custom/pet-card';
+import PetDetailsDialog from '@/components/custom/pet-details-dialog';
 import Navbar from '@/components/custom/navbar';
 import Link from 'next/link';
 
 export default function HomePage() {
   const [pets, setPets] = useState<Pet[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
   const [stats, setStats] = useState({
     totalPets: 0,
     pendingVaccines: 0,
@@ -22,15 +24,15 @@ export default function HomePage() {
     loadData();
   }, []);
 
-  const loadData = () => {
-    const loadedPets = getPets();
+  const loadData = async () => {
+    const loadedPets = await getSupabasePets();
     setPets(loadedPets);
 
     // Calcular estatísticas
-    const vaccines = getVaccines();
+    const vaccines = await getSupabaseVaccines();
     const pendingVaccines = vaccines.filter(v => v.status === 'pending').length;
 
-    const expenses = getExpenses();
+    const expenses = await getSupabaseExpenses();
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
     const monthlyExpenses = expenses
@@ -55,10 +57,10 @@ export default function HomePage() {
         {/* Header */}
         <div className="mb-8 text-center">
           <h1 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent mb-3">
-            Bem-vindo ao PetPal
+            Bem-vindo ao PetCare+
           </h1>
           <p className="text-lg text-gray-600">
-            Cuide do seu amiguinho com amor e tecnologia 🐾
+            Cuidado inteligente e completo para seu melhor amigo 🐾
           </p>
         </div>
 
@@ -143,10 +145,7 @@ export default function HomePage() {
                 <PetCard
                   key={pet.id}
                   pet={pet}
-                  onClick={() => {
-                    // TODO: Navegar para página de detalhes do pet
-                    alert(`Detalhes de ${pet.name} - Em breve!`);
-                  }}
+                  onClick={() => setSelectedPet(pet)}
                 />
               ))}
             </div>
@@ -159,7 +158,7 @@ export default function HomePage() {
             <Sparkles className="w-6 h-6 text-purple-500" />
             <span>Ações Rápidas</span>
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             <Link href="/health">
               <button className="w-full flex flex-col items-center space-y-3 p-5 rounded-2xl bg-gradient-to-br from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 border-2 border-red-100 hover:border-red-200 transition-all hover:shadow-lg group">
                 <div className="w-14 h-14 bg-gradient-to-br from-red-400 to-pink-500 rounded-2xl flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
@@ -187,12 +186,21 @@ export default function HomePage() {
               </button>
             </Link>
 
-            <Link href="/gallery">
+            <Link href="/services">
+              <button className="w-full flex flex-col items-center space-y-3 p-5 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 border-2 border-orange-100 hover:border-orange-200 transition-all hover:shadow-lg group">
+                <div className="w-14 h-14 bg-gradient-to-br from-orange-400 to-amber-500 rounded-2xl flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                  <MapPin className="w-7 h-7 text-white" />
+                </div>
+                <span className="text-sm font-bold text-gray-700">Serviços</span>
+              </button>
+            </Link>
+
+            <Link href="/assistant">
               <button className="w-full flex flex-col items-center space-y-3 p-5 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100 border-2 border-purple-100 hover:border-purple-200 transition-all hover:shadow-lg group">
                 <div className="w-14 h-14 bg-gradient-to-br from-purple-400 to-pink-500 rounded-2xl flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                  <ImageIcon className="w-7 h-7 text-white" />
+                  <MessageCircle className="w-7 h-7 text-white" />
                 </div>
-                <span className="text-sm font-bold text-gray-700">Galeria</span>
+                <span className="text-sm font-bold text-gray-700">Assistente</span>
               </button>
             </Link>
           </div>
@@ -205,6 +213,16 @@ export default function HomePage() {
         onClose={() => setIsAddDialogOpen(false)}
         onPetAdded={loadData}
       />
+
+      {/* Pet Details Dialog */}
+      {selectedPet && (
+        <PetDetailsDialog
+          pet={selectedPet}
+          isOpen={!!selectedPet}
+          onClose={() => setSelectedPet(null)}
+          onUpdate={loadData}
+        />
+      )}
     </div>
   );
 }
